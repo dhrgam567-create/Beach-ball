@@ -2,7 +2,6 @@
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>كرة الشاطئ</title>
-<meta name="claude:search" content="لعبة كرة طائرة شاطئية للاعبين أو ضد الكمبيوتر أو أونلاين برمز غرفة. Beach volleyball game with smash shots and a slime-volleyball style.">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html,body{margin:0;height:100%;background:#0b1b2b;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;color:#fff;-webkit-user-select:none;user-select:none;touch-action:none;overflow:hidden}
@@ -51,7 +50,11 @@ function levels(){show('<h1>🤖 اختر القوة</h1><div>'+LV.map((l,i)=>Bt
 function onl(){if(!rm){show('<h1>🌐 أونلاين</h1><p>تعذر تحميل الأونلاين. تأكد من الإنترنت وحدّث الصفحة.</p>'+Bt('رجوع','menu()','s'));return}
  show('<h1>🌐 أونلاين</h1><div>'+Bt('➕ إنشاء غرفة','mkRoom()')+'</div><p>أو انضم برمز صديقك:</p><div><input id="cd" maxlength="4" inputmode="numeric" placeholder="0000"> '+Bt('انضمام','joinRoom()')+'</div><div>'+Bt('رجوع','menu()','s')+'</div>')}
 function mkRoom(){code=String(1000+Math.random()*9000|0);mode='host';st='wait';sc=[0,0];setCtl(1);netStart(1);
- show('<h1>بانتظار الخصم…</h1><div class="code">'+code+'</div><p>أرسل لصديقك رابط اللعبة والرمز أعلاه.<br>خلّي هاي الصفحة مفتوحة لحد ما يدخل.</p>'+Bt('إلغاء','menu()','s'))}
+ show('<h1>بانتظار الخصم…</h1><div class="code">'+code+'</div><p>أرسل لصديقك رابط اللعبة والرمز أعلاه.<br>خلّي هاي الصفحة مفتوحة لحد ما يدخل.</p>'+(location.protocol.startsWith('http')?Bt('🔗 رابط الدعوة','share(this)'):'')+Bt('إلغاء','menu()','s'))}
+function share(b){const u=location.origin+location.pathname+'#'+code,fail=()=>{b.textContent=u;b.style.userSelect='text'};
+ if(navigator.share)navigator.share({url:u}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(u).then(()=>b.textContent='✅ تم النسخ',fail);else fail()}
+function joinLink(){const m=location.hash.match(/^#(\d{4})$/);if(!m||!rm)return;history.replaceState(null,'',location.pathname+location.search);onl();$('cd').value=m[1];joinRoom()}
+addEventListener('hashchange',()=>{if(mode=='menu')joinLink()});
 function joinRoom(){const i=$('cd');code=i.value.trim().replace(/[٠-٩۰-۹]/g,d=>d.charCodeAt(0)&15);if(!/^\d{4}$/.test(code)){code='';i.value='';i.placeholder='4 أرقام';return}mode='guest';st='wait';gotSt=0;setCtl(1);netStart(0);
  show('<h1>جارٍ الاتصال…</h1><div class="code">'+code+'</div>'+Bt('إلغاء','menu()','s'));
  clearInterval(hiTimer);let nt=0;hiTimer=setInterval(()=>{if(gotSt)return clearInterval(hiTimer);em('hi',{c:code,id:me_id});if(++nt==30)menu('لم يتم العثور على غرفة بهذا الرمز')},700);em('hi',{c:code,id:me_id})}
@@ -151,5 +154,5 @@ if(window.Peer){rm={emit:(t,d)=>conns.forEach(c=>{if(c.open)c.send({t,d})}),on:(
  rm.on('bye',m=>{if(m.data&&m.data.c==code&&!m.isMe&&(!m.data.id||m.data.id==opp)&&(mode=='guest'||(mode=='host'&&st!='wait')))menu('غادر الخصم المباراة')});rm.on('hi',m=>{if(mode=='host'&&st=='wait'&&m.data&&m.data.c==code&&!m.isMe){seen=performance.now();opp=m.data.id;go('host')}});
  rm.on('in',m=>{if(mode=='host'&&m.data&&m.data.c==code&&m.data.id==opp&&!m.isMe){rem=m.data;seen=performance.now()}});
  rm.on('st',m=>{if(mode=='guest'&&m.data&&m.data.c==code&&m.data.to==me_id&&!m.isMe){gt=m.data;gSeen=performance.now();if(!gotSt){gotSt=1;over=0;hide();if(st=='wait')st='play'}}})}
-menu();let last=performance.now(),acc=0;(function L(n){acc+=Math.min(50,n-last);last=n;while(acc>=16.667){upd();acc-=16.667}draw();requestAnimationFrame(L)})(last);
+menu();joinLink();let last=performance.now(),acc=0;(function L(n){acc+=Math.min(50,n-last);last=n;while(acc>=16.667){upd();acc-=16.667}draw();requestAnimationFrame(L)})(last);
 </script></body></html>
