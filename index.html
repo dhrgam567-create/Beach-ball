@@ -21,10 +21,12 @@ canvas{width:100%;height:100%;display:block;border-radius:12px;box-shadow:0 8px 
 .g button.on{background:#ffd16688}
 #ov{justify-content:safe center;overflow-y:auto;touch-action:pan-y}
 @media(orientation:portrait){#ov{position:fixed;border-radius:0}}
+.g{gap:min(8px,1.5vw)}.g button{width:min(66px,14vw)}
 </style></head><body>
 <div id="stage"><canvas id="c" width="800" height="450"></canvas><button id="mb" onclick="pause()" aria-label="القائمة">☰</button><button id="sb" aria-label="الصوت" onclick="mute()">🔊</button><div id="ov"></div>
 <div id="ctl"><div class="g" id="g1"><button data-k="l1">◀</button><button data-k="j1">▲</button><button data-k="r1">▶</button></div>
 <div class="g" id="g2"><button data-k="l2">◀</button><button data-k="j2">▲</button><button data-k="r2">▶</button></div></div></div>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 let WIN=7;const W=800,H=450,G=380,NT=255,R=46,BR=17,GR=.28,PG=.6,$=i=>document.getElementById(i),X=$('c').getContext('2d'),ov=$('ov');
 let mode='menu',lvl=1,st='menu',sc=[0,0],tm=0,t=0,msg='',parts=[],trail=[],shake=0,code='',rem={l:0,r:0,j:0},seen=0,rm=null,win=-1,tc=0,ts=-1,cd=[0,0],srv=0,gt=null,lastIn='',hiTimer=0,gotSt=0,gSeen=0,over=0,pz=0,muted=0,rally=0,best=0,side=0,opp='';
@@ -42,17 +44,17 @@ const km={KeyA:'l1',KeyD:'r1',KeyW:'j1',Space:'j1',ArrowLeft:'l2',ArrowRight:'r2
 addEventListener('keydown',e=>{if(e.target.tagName=='INPUT')return;if(km[e.code]){k[km[e.code]]=1;e.preventDefault()}if(e.code=='Escape'||e.code=='KeyP')pause()});addEventListener('keyup',e=>{if(km[e.code])k[km[e.code]]=0});addEventListener('blur',()=>{for(const i in k)k[i]=0;document.querySelectorAll('.g button.on').forEach(b=>b.classList.remove('on'))});document.addEventListener('visibilitychange',()=>{if(document.hidden&&!pz&&(mode=='ai'||mode=='local'))pause()});addEventListener('contextmenu',e=>e.preventDefault());
 document.querySelectorAll('.g button').forEach(b=>{const n=b.dataset.k;b.addEventListener('pointerdown',e=>{k[n]=1;b.classList.add('on');b.setPointerCapture(e.pointerId)});['pointerup','pointercancel'].forEach(v=>b.addEventListener(v,()=>{k[n]=0;b.classList.remove('on')}))});
 const show=h=>{ov.innerHTML=h;ov.style.display='flex'},hide=()=>ov.style.display='none',Bt=(l,f,c='')=>`<button class="${c}" onclick="${f}">${l}</button>`;
-function menu(n){if((mode=='host'||mode=='guest')&&rm&&code)em('bye',{c:code,id:mode=='guest'?me_id:''});code='';gt=null;gSeen=0;mode='menu';st='menu';pz=0;setCtl(0);clearInterval(hiTimer);gotSt=0;over=0;show((n?'<p>⚠️ '+n+'</p>':'')+'<h1>🏐 كرة الشاطئ</h1><p>أول من يصل إلى '+WIN+' · بفارق نقطتين · ثلاث لمسات كحد أقصى<br>💥 ضربة ساحقة: اقفز والمس الكرة عاليًا وأنت تضغط باتجاه الخصم</p><div>'+Bt('👥 لاعبان','go(\'local\')')+Bt('🤖 ضد الكمبيوتر','levels()')+Bt('🌐 أونلاين','onl()')+Bt('🎯 الهدف: '+WIN,'WIN=WIN==7?11:WIN==11?5:7;menu()','s')+'</div><p class="rt">🔄 قلّب الجوال أفقيًا</p><p>لاعب 1: A D W · لاعب 2: الأسهم</p>')}
+function menu(n){if((mode=='host'||mode=='guest')&&rm&&code)em('bye',{c:code,id:mode=='guest'?me_id:''});netClose();code='';gt=null;gSeen=0;mode='menu';st='menu';pz=0;setCtl(0);clearInterval(hiTimer);gotSt=0;over=0;show((n?'<p>⚠️ '+n+'</p>':'')+'<h1>🏐 كرة الشاطئ</h1><p>أول من يصل إلى '+WIN+' · بفارق نقطتين · ثلاث لمسات كحد أقصى<br>💥 ضربة ساحقة: اقفز والمس الكرة عاليًا وأنت تضغط باتجاه الخصم</p><div>'+Bt('👥 لاعبان','go(\'local\')')+Bt('🤖 ضد الكمبيوتر','levels()')+Bt('🌐 أونلاين','onl()')+Bt('🎯 الهدف: '+WIN,'WIN=WIN==7?11:WIN==11?5:7;menu()','s')+'</div><p class="rt">🔄 قلّب الجوال أفقيًا</p><p>لاعب 1: A D W · لاعب 2: الأسهم</p>')}
 function pause(){if(st=='menu'||st=='wait'||st=='over')return;if(pz){pz=0;hide();return}
  if(mode=='host'||mode=='guest'){if(ov.style.display!='none')hide();else show('<h1>مغادرة المباراة؟</h1><div>'+Bt('متابعة اللعب','hide()')+Bt('مغادرة','menu()','s')+'</div>');return}pz=1;show('<h1>⏸ إيقاف مؤقت</h1><div>'+Bt('متابعة','pz=0;hide()')+Bt('القائمة','menu()','s')+'</div>')}
 function levels(){show('<h1>🤖 اختر القوة</h1><div>'+LV.map((l,i)=>Bt(['😴','🙂','😠','😈'][i]+' '+l.n,`lvl=${i};go('ai')`)).join('')+'</div><div>'+Bt('رجوع','menu()','s')+'</div>')}
-function onl(){if(!rm){show('<h1>🌐 أونلاين</h1><p>الأونلاين يعمل فقط من رابط اللعبة المنشور على claude.ai وبحساب مسجّل.</p>'+Bt('رجوع','menu()','s'));return}
+function onl(){if(!rm){show('<h1>🌐 أونلاين</h1><p>تعذر تحميل الأونلاين. تأكد من الإنترنت وحدّث الصفحة.</p>'+Bt('رجوع','menu()','s'));return}
  show('<h1>🌐 أونلاين</h1><div>'+Bt('➕ إنشاء غرفة','mkRoom()')+'</div><p>أو انضم برمز صديقك:</p><div><input id="cd" maxlength="4" inputmode="numeric" placeholder="0000"> '+Bt('انضمام','joinRoom()')+'</div><div>'+Bt('رجوع','menu()','s')+'</div>')}
-function mkRoom(){code=String(1000+Math.random()*9000|0);mode='host';st='wait';sc=[0,0];setCtl(1);
- show('<h1>بانتظار الخصم…</h1><div class="code">'+code+'</div><p>أرسل لصديقك رابط اللعبة (زر المشاركة) والرمز أعلاه.<br>يجب أن يفتح الرابط بحساب claude.ai.</p>'+Bt('إلغاء','menu()','s'))}
-function joinRoom(){const i=$('cd');code=i.value.trim().replace(/[٠-٩۰-۹]/g,d=>d.charCodeAt(0)&15);if(!/^\d{4}$/.test(code)){code='';i.value='';i.placeholder='4 أرقام';return}mode='guest';st='wait';gotSt=0;setCtl(1);
+function mkRoom(){code=String(1000+Math.random()*9000|0);mode='host';st='wait';sc=[0,0];setCtl(1);netStart(1);
+ show('<h1>بانتظار الخصم…</h1><div class="code">'+code+'</div><p>أرسل لصديقك رابط اللعبة والرمز أعلاه.<br>خلّي هاي الصفحة مفتوحة لحد ما يدخل.</p>'+Bt('إلغاء','menu()','s'))}
+function joinRoom(){const i=$('cd');code=i.value.trim().replace(/[٠-٩۰-۹]/g,d=>d.charCodeAt(0)&15);if(!/^\d{4}$/.test(code)){code='';i.value='';i.placeholder='4 أرقام';return}mode='guest';st='wait';gotSt=0;setCtl(1);netStart(0);
  show('<h1>جارٍ الاتصال…</h1><div class="code">'+code+'</div>'+Bt('إلغاء','menu()','s'));
- clearInterval(hiTimer);let nt=0;hiTimer=setInterval(()=>{if(gotSt)return clearInterval(hiTimer);em('hi',{c:code,id:me_id});if(++nt==12)menu('لم يتم العثور على غرفة بهذا الرمز')},700);em('hi',{c:code,id:me_id})}
+ clearInterval(hiTimer);let nt=0;hiTimer=setInterval(()=>{if(gotSt)return clearInterval(hiTimer);em('hi',{c:code,id:me_id});if(++nt==30)menu('لم يتم العثور على غرفة بهذا الرمز')},700);em('hi',{c:code,id:me_id})}
 function go(m){mode=m;pz=0;rem={l:0,r:0,j:0};sc=[0,0];best=0;win=-1;over=0;hide();setCtl(m!='local');serve(Math.random()<.5?1:0)}
 function serve(s){srv=s;P[0].x=200;P[1].x=600;P.forEach(p=>{p.y=G;p.vx=p.vy=0;p.g=1});B.x=s?600:200;B.y=130;B.vx=B.vy=B.w=0;tc=0;ts=-1;rally=0;side=s;trail=[];st='serve';tm=75}
 function addPt(w,why){sc[w]++;msg=why;st='point';tm=95;sfx(660,.3,'sine');sfx(880,.35,'sine',.08);srv=w;boom(B.x,G,22,'#e9c98a');shake=10;
@@ -136,9 +138,18 @@ function draw(){X.save();X.setTransform(cs,0,0,cs,0,0);if(shake>.3){X.translate(
  X.direction='rtl';X.font='bold 24px system-ui';X.fillStyle='#fff';if(st=='serve')X.fillText('استعد!',W/2,115);if(st=='point'||st=='over')X.fillText(msg,W/2,115);
  if(mode=='ai'&&st!='menu'){X.font='14px system-ui';X.fillText('الكمبيوتر: '+LV[lvl].n,W-80,24)}
  if(mode=='host'&&st!='wait'&&performance.now()-seen>4000){X.font='bold 26px system-ui';X.fillText('الخصم غير متصل…',W/2,160)}X.restore()}
-(async()=>{try{rm=window.claude?await window.claude.use('room'):null;if(rm){
+const PRE='dhrgam-beachball-',NH={};let peer=null,conns=[];
+const emitLocal=m=>{if(m&&NH[m.t])NH[m.t]({data:m.d,isMe:false})};
+function wire(c){c.on('open',()=>conns.push(c));c.on('data',emitLocal);c.on('close',()=>conns=conns.filter(x=>x!=c))}
+function netClose(){const old=peer;peer=null;conns=[];if(old)setTimeout(()=>old.destroy(),300)}
+function netStart(host){netClose();const p=peer=host?new Peer(PRE+code):new Peer();
+ if(host)p.on('connection',wire);else p.on('open',()=>{if(peer==p&&!conns.length)wire(p.connect(PRE+code,{reliable:true,serialization:'json'}))});
+ p.on('disconnected',()=>setTimeout(()=>{if(peer==p&&!p.destroyed&&p.disconnected)p.reconnect()},1000));
+ p.on('error',e=>{if(peer!=p)return;if(e.type=='unavailable-id'&&st=='wait')return mkRoom();
+  if(st=='wait')menu(e.type=='peer-unavailable'?'لم يتم العثور على غرفة بهذا الرمز':'تعذر الاتصال بالخادم، حاول مرة ثانية')})}
+if(window.Peer){rm={emit:(t,d)=>conns.forEach(c=>{if(c.open)c.send({t,d})}),on:(t,f)=>NH[t]=f};
  rm.on('bye',m=>{if(m.data&&m.data.c==code&&!m.isMe&&(!m.data.id||m.data.id==opp)&&(mode=='guest'||(mode=='host'&&st!='wait')))menu('غادر الخصم المباراة')});rm.on('hi',m=>{if(mode=='host'&&st=='wait'&&m.data&&m.data.c==code&&!m.isMe){seen=performance.now();opp=m.data.id;go('host')}});
  rm.on('in',m=>{if(mode=='host'&&m.data&&m.data.c==code&&m.data.id==opp&&!m.isMe){rem=m.data;seen=performance.now()}});
- rm.on('st',m=>{if(mode=='guest'&&m.data&&m.data.c==code&&m.data.to==me_id&&!m.isMe){gt=m.data;gSeen=performance.now();if(!gotSt){gotSt=1;over=0;hide();if(st=='wait')st='play'}}})}}catch(e){rm=null}})();
+ rm.on('st',m=>{if(mode=='guest'&&m.data&&m.data.c==code&&m.data.to==me_id&&!m.isMe){gt=m.data;gSeen=performance.now();if(!gotSt){gotSt=1;over=0;hide();if(st=='wait')st='play'}}})}
 menu();let last=performance.now(),acc=0;(function L(n){acc+=Math.min(50,n-last);last=n;while(acc>=16.667){upd();acc-=16.667}draw();requestAnimationFrame(L)})(last);
 </script></body></html>
